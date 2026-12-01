@@ -1,0 +1,32 @@
+---
+- name: Variables everywhere
+  hosts: web
+  become: true
+  tasks:
+    - name: Install nginx
+      ansible.builtin.apt:
+        name: nginx
+        state: present
+        update_cache: true
+        cache_valid_time: 3600
+
+    - name: Capture uptime
+      ansible.builtin.command: uptime -p
+      register: uptime
+      changed_when: false
+
+    - name: Show what we know
+      ansible.builtin.debug:
+        msg: "{{ inventory_hostname }} -> app_name={{ app_name }}, env={{ env }}"
+
+    - name: Render info page
+      ansible.builtin.template:
+        src: info.html.j2
+        dest: /var/www/html/info.html
+        mode: "0644"
+
+    - name: Ensure nginx is running
+      ansible.builtin.service:
+        name: nginx
+        state: started
+        use: service

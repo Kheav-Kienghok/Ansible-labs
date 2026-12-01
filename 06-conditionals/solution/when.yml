@@ -1,0 +1,53 @@
+---
+- name: Conditionals demo
+  hosts: lab
+  become: true
+  vars:
+    env: dev
+  tasks:
+    - name: Debian-family only
+      ansible.builtin.debug:
+        msg: "{{ inventory_hostname }} is {{ ansible_facts['os_family'] }}"
+      when: ansible_facts['os_family'] == "Debian"
+
+    - name: Web servers only - install nginx
+      ansible.builtin.apt:
+        name: nginx
+        state: present
+        update_cache: true
+        cache_valid_time: 3600
+      when: "'web' in group_names"
+
+    - name: Only web1 AND only outside prod
+      ansible.builtin.debug:
+        msg: "web1 in non-prod"
+      when:
+        - inventory_hostname == 'web1'
+        - env != 'prod'
+
+    - name: prod OR db host
+      ansible.builtin.debug:
+        msg: "prod or database"
+      when: env == 'prod' or inventory_hostname == 'db1'
+
+    - name: Check marker file
+      ansible.builtin.stat:
+        path: /tmp/first-run
+      register: marker
+
+    - name: Create marker on first run only
+      ansible.builtin.file:
+        path: /tmp/first-run
+        state: touch
+        mode: "0644"
+      when: not marker.stat.exists
+
+    - name: Read OS release
+      ansible.builtin.command: cat /etc/os-release
+      register: osrel
+      changed_when: false
+
+    - name: Match on command output
+      ansible.builtin.debug:
+        msg: "Ubuntu detected"
+      when: osrel.stdout is search("Ubuntu")

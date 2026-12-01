@@ -1,0 +1,7 @@
+---
+- name: Apply the nginx_site role
+  hosts: web
+  become: true
+  roles:
+    - role: nginx_site
+      tags: [nginx]

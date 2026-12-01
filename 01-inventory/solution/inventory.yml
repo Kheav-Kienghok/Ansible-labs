@@ -1,0 +1,19 @@
+all:
+  children:
+    web:
+      hosts:
+        web1: {ansible_host: 127.0.0.1, ansible_port: 2221}
+        web2: {ansible_host: 127.0.0.1, ansible_port: 2222}
+      vars:
+        http_port: 80
+    db:
+      hosts:
+        db1: {ansible_host: 127.0.0.1, ansible_port: 2223}
+    app:
+      hosts:
+        web1:
+        db1:
+  vars:
+    ansible_user: ansible
+    ansible_ssh_private_key_file: ../00-lab-env/keys/id_ed25519
+    ansible_ssh_common_args: "-o StrictHostKeyChecking=no"

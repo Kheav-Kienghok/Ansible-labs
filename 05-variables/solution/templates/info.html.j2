@@ -1,0 +1,9 @@
+<h1>{{ app_name }} v{{ app_version }}</h1>
+<ul>
+  <li>Host: {{ inventory_hostname }}</li>
+  <li>OS: {{ ansible_facts['distribution'] }} {{ ansible_facts['distribution_version'] }}</li>
+  <li>Environment: {{ env }}</li>
+  <li>Groups: {{ group_names | join(', ') }}</li>
+  <li>Message: {{ message | default('(no host message)') }}</li>
+  <li>Uptime: {{ uptime.stdout }}</li>
+</ul>

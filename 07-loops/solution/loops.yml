@@ -1,0 +1,57 @@
+---
+- name: Loops demo
+  hosts: lab
+  become: true
+  vars:
+    packages: [curl, git, htop]
+    users:
+      - { name: alice, shell: /bin/bash }
+      - { name: bob,   shell: /bin/bash }
+      - { name: carol, shell: /bin/sh }
+    ports:
+      http: 80
+      https: 443
+  tasks:
+    - name: Install packages (list loop)
+      ansible.builtin.apt:
+        name: "{{ item }}"
+        state: present
+        update_cache: true
+        cache_valid_time: 3600
+      loop: "{{ packages }}"
+
+    - name: Create users (list of dicts)
+      ansible.builtin.user:
+        name: "{{ item.name }}"
+        shell: "{{ item.shell }}"
+        state: present
+      loop: "{{ users }}"
+      loop_control:
+        label: "{{ item.name }}"
+
+    - name: Create app directories
+      ansible.builtin.file:
+        path: "/srv/apps/{{ item }}"
+        state: directory
+        mode: "0755"
+      loop: [site, api, worker]
+
+    - name: Loop over a dictionary
+      ansible.builtin.debug:
+        msg: "{{ item.key }} -> {{ item.value }}"
+      loop: "{{ ports | dict2items }}"
+
+    - name: Retry until a file exists
+      ansible.builtin.command: test -f /tmp/ready
+      register: ready
+      until: ready.rc == 0
+      retries: 3
+      delay: 2
+      failed_when: false     # keep the lab moving; remove to see a real failure
+      changed_when: false
+
+    - name: Create the file so the retry would succeed next time
+      ansible.builtin.file:
+        path: /tmp/ready
+        state: touch
+        mode: "0644"

@@ -1,0 +1,36 @@
+---
+- name: Install and serve nginx
+  hosts: web
+  become: true
+  tasks:
+    - name: Install nginx
+      ansible.builtin.apt:
+        name: nginx
+        state: present
+        update_cache: true
+        cache_valid_time: 3600
+      tags: [install]
+
+    - name: Publish index page
+      ansible.builtin.copy:
+        content: "<h1>Hello from {{ inventory_hostname }}</h1>\n"
+        dest: /var/www/html/index.html
+        mode: "0644"
+      tags: [page]
+
+    - name: Make sure nginx is running
+      ansible.builtin.service:
+        name: nginx
+        state: started
+        use: service        # containers have no systemd; on real VMs omit this
+      tags: [service]
+
+- name: Tools on the database server
+  hosts: db
+  become: true
+  tasks:
+    - name: Install helper tools
+      ansible.builtin.apt:
+        name: [curl, htop]
+        state: present
+        update_cache: true

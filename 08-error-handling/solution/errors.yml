@@ -1,0 +1,45 @@
+---
+- name: Error handling demo
+  hosts: lab
+  become: true
+  tasks:
+    - name: A command that fails but we continue
+      ansible.builtin.command: /bin/false
+      ignore_errors: true
+
+    - name: grep returns rc=1 when nothing matches - that is not an error for us
+      ansible.builtin.command: grep -q nonexistent-string /etc/hostname
+      register: grep_result
+      failed_when: grep_result.rc > 1
+      changed_when: false
+
+    - name: Read-only command should never report "changed"
+      ansible.builtin.command: uname -r
+      changed_when: false
+
+    - name: Try / rescue / always
+      block:
+        - name: Try to read a file that does not exist
+          ansible.builtin.command: cat /tmp/does-not-exist
+          changed_when: false
+      rescue:
+        - name: Rescue - write a fallback
+          ansible.builtin.copy:
+            content: "rescued on {{ inventory_hostname }}\n"
+            dest: /tmp/rescued.txt
+            mode: "0644"
+      always:
+        - name: Always - runs success or failure
+          ansible.builtin.debug:
+            msg: "cleanup done on {{ inventory_hostname }}"
+
+- name: Validate input early (this play is meant to fail without -e must_be_set=yes)
+  hosts: db
+  gather_facts: false
+  tasks:
+    - name: Assert required variable
+      ansible.builtin.assert:
+        that:
+          - must_be_set is defined
+        fail_msg: "Pass -e must_be_set=yes to run this play"
+        success_msg: "Input OK"

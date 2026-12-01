@@ -1,0 +1,33 @@
+---
+- name: Config change with handler
+  hosts: web
+  become: true
+  vars:
+    x_frame_options: SAMEORIGIN
+  tasks:
+    - name: Install nginx
+      ansible.builtin.apt:
+        name: nginx
+        state: present
+        update_cache: true
+        cache_valid_time: 3600
+
+    - name: Ensure nginx is running
+      ansible.builtin.service:
+        name: nginx
+        state: started
+        use: service
+
+    - name: Deploy security headers
+      ansible.builtin.template:
+        src: security.conf.j2
+        dest: /etc/nginx/conf.d/security.conf
+        mode: "0644"
+      notify: Reload nginx
+
+  handlers:
+    - name: Reload nginx
+      ansible.builtin.service:
+        name: nginx
+        state: reloaded
+        use: service

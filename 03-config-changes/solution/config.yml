@@ -1,0 +1,39 @@
+---
+- name: Harden nginx configuration
+  hosts: web
+  become: true
+  tasks:
+    - name: Ensure nginx is installed
+      ansible.builtin.apt:
+        name: nginx
+        state: present
+        update_cache: true
+        cache_valid_time: 3600
+
+    - name: Hide nginx version
+      ansible.builtin.lineinfile:
+        path: /etc/nginx/nginx.conf
+        regexp: '^\s*#?\s*server_tokens'
+        line: "\tserver_tokens off;"
+        backup: true
+      register: tokens
+
+    - name: Add security headers
+      ansible.builtin.copy:
+        dest: /etc/nginx/conf.d/security.conf
+        mode: "0644"
+        content: |
+          add_header X-Frame-Options "SAMEORIGIN" always;
+          add_header X-Content-Type-Options "nosniff" always;
+      register: headers
+
+    - name: Validate nginx config
+      ansible.builtin.command: nginx -t
+      changed_when: false
+
+    - name: Restart nginx when config changed (handlers replace this in lab 04)
+      ansible.builtin.service:
+        name: nginx
+        state: restarted
+        use: service
+      when: tokens.changed or headers.changed

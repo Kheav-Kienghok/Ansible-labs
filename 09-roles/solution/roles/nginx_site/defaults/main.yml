@@ -1,0 +1,5 @@
+---
+site_title: Lab Shop
+site_footer: "Managed by Ansible"
+x_frame_options: SAMEORIGIN
+nginx_packages: [nginx]
